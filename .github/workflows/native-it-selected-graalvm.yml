@@ -265,7 +265,7 @@ jobs:
           java-version: ${{ needs.initial-build.outputs.base-jdk-version }}
       - name: Setup GraalVM
         id: setup-graalvm
-        uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
+        uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
         with:
           java-version: ${{ inputs.NATIVE_COMPILER_VERSION }}
           distribution: ${{ inputs.NATIVE_COMPILER }}
@@ -337,7 +337,7 @@ jobs:
           java-version: ${{ needs.initial-build.outputs.base-jdk-version }}
       - name: Setup GraalVM
         id: setup-graalvm
-        uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173 # v1.6.7
+        uses: graalvm/setup-graalvm@d6eca2595046623d69d636041513c80abf745406 # v1.6.9
         with:
           java-version: ${{ inputs.NATIVE_COMPILER_VERSION }}
           distribution: ${{ inputs.NATIVE_COMPILER }}
