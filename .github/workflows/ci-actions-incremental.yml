@@ -1796,7 +1796,7 @@ jobs:
           develocity-token-expiry: 6
       - name: Create Oracle Test Pilot Database
         id: create_database
-        uses: oracle-actions/setup-testpilot@ad55a0d7294112c44a9cc9a38f4b3d293da8fcf0 # v1.0.31
+        uses: oracle-actions/setup-testpilot@cd2a2646f9d30bd64c27d2d6c35015a29dd03ab9 # v1.0.33
         with:
           oci-service: ${{ matrix.oci-service }}
           action: create
@@ -1831,7 +1831,7 @@ jobs:
       - name: Delete Oracle Test Pilot Database
         id: delete_database
         if: always() && steps.create_database.outcome == 'success'
-        uses: oracle-actions/setup-testpilot@ad55a0d7294112c44a9cc9a38f4b3d293da8fcf0 # v1.0.31
+        uses: oracle-actions/setup-testpilot@cd2a2646f9d30bd64c27d2d6c35015a29dd03ab9 # v1.0.33
         with:
           oci-service: ${{ matrix.oci-service }}
           action: delete
@@ -1915,7 +1915,7 @@ jobs:
           develocity-token-expiry: 6
       - name: Create Oracle Test Pilot Database
         id: create_database
-        uses: oracle-actions/setup-testpilot@ad55a0d7294112c44a9cc9a38f4b3d293da8fcf0 # v1.0.31
+        uses: oracle-actions/setup-testpilot@cd2a2646f9d30bd64c27d2d6c35015a29dd03ab9 # v1.0.33
         with:
           oci-service: ${{ matrix.oci-service }}
           action: create
@@ -1953,7 +1953,7 @@ jobs:
       - name: Delete Oracle Test Pilot Database
         id: delete_database
         if: always() && steps.create_database.outcome == 'success'
-        uses: oracle-actions/setup-testpilot@ad55a0d7294112c44a9cc9a38f4b3d293da8fcf0 # v1.0.31
+        uses: oracle-actions/setup-testpilot@cd2a2646f9d30bd64c27d2d6c35015a29dd03ab9 # v1.0.33
         with:
           oci-service: ${{ matrix.oci-service }}
           action: delete
