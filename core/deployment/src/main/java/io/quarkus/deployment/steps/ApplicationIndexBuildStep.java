@@ -21,6 +21,7 @@ import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.ApplicationIndexBuildItem;
 import io.quarkus.deployment.builditem.ArchiveRootBuildItem;
 import io.quarkus.deployment.configuration.ClassLoadingConfig;
+import io.quarkus.deployment.index.IndexingUtil;
 import io.quarkus.deployment.pkg.builditem.CurateOutcomeBuildItem;
 import io.quarkus.maven.dependency.ResolvedDependency;
 
@@ -33,6 +34,7 @@ public class ApplicationIndexBuildStep {
             ClassLoadingConfig classLoadingConfig) throws IOException {
         List<Path> classFilesToIndex = new ArrayList<>();
         for (Path p : root.getRootDirectories()) {
+            String separator = p.getFileSystem().getSeparator();
             Files.walkFileTree(p, new FileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
@@ -41,7 +43,7 @@ public class ApplicationIndexBuildStep {
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                    if (file.getFileName().toString().endsWith(".class")) {
+                    if (IndexingUtil.isClassFile(p.relativize(file).toString().replace(separator, "/"))) {
                         classFilesToIndex.add(file);
                     }
                     return FileVisitResult.CONTINUE;

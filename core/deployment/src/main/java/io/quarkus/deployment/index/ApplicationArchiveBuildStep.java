@@ -1,7 +1,6 @@
 package io.quarkus.deployment.index;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,7 +16,6 @@ import java.util.function.Function;
 
 import org.jboss.jandex.Index;
 import org.jboss.jandex.IndexView;
-import org.jboss.jandex.Indexer;
 import org.jboss.logging.Logger;
 
 import io.quarkus.bootstrap.classloading.ClassPathElement;
@@ -44,8 +42,6 @@ import io.quarkus.paths.DirectoryPathTree;
 import io.quarkus.paths.MultiRootPathTree;
 import io.quarkus.paths.OpenPathTree;
 import io.quarkus.paths.PathTree;
-import io.quarkus.paths.PathVisit;
-import io.quarkus.paths.PathVisitor;
 import io.quarkus.runtime.annotations.ConfigDocMapKey;
 import io.quarkus.runtime.annotations.ConfigDocSection;
 import io.quarkus.runtime.annotations.ConfigPhase;
@@ -251,7 +247,7 @@ public class ApplicationArchiveBuildStep {
         final IndexView index;
         if (Files.isDirectory(dep)) {
             openTree = new DirectoryPathTree(dep);
-            index = indexPathTree(openTree, removed);
+            index = IndexingUtil.indexClassFiles(openTree, removed);
         } else {
             openTree = buildCloseables.add(PathTree.ofArchive(dep).open());
             index = handleJarPath(dep, indexCache, removed);
@@ -306,7 +302,7 @@ public class ApplicationArchiveBuildStep {
                         }
                         final Index index;
                         try {
-                            index = indexPathTree(tree, removed.get(dependencyKey));
+                            index = IndexingUtil.indexClassFiles(tree, removed.get(dependencyKey));
                         } catch (IOException e) {
                             throw new UncheckedIOException(e);
                         }
@@ -319,37 +315,6 @@ public class ApplicationArchiveBuildStep {
                 });
             }
         }
-    }
-
-    private static Index indexPathTree(OpenPathTree tree, Set<String> removed) throws IOException {
-        List<Path> classFilesToIndex = new ArrayList<>();
-        tree.walk(new PathVisitor() {
-            @Override
-            public void visitPath(PathVisit visit) {
-                final Path path = visit.getPath();
-                final Path fileName = path.getFileName();
-                if (fileName == null
-                        || !fileName.toString().endsWith(".class")
-                        || Files.isDirectory(path)
-                        || removed != null && removed.contains(visit.getRelativePath("/"))) {
-                    return;
-                }
-                classFilesToIndex.add(path);
-            }
-        });
-
-        // feed classes to the `Indexer` in deterministic order
-        classFilesToIndex.sort(Comparator.comparing(Path::toString));
-
-        Indexer indexer = new Indexer();
-        for (Path path : classFilesToIndex) {
-            try (InputStream in = Files.newInputStream(path)) {
-                indexer.index(in);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-        return indexer.complete();
     }
 
     private static Index handleJarPath(Path path, IndexCache indexCache, Set<String> removed) {

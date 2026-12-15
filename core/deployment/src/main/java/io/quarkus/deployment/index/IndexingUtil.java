@@ -45,6 +45,9 @@ public class IndexingUtil {
 
     public static final String JANDEX_INDEX = "META-INF/jandex.idx";
 
+    private static final String META_INF_PREFIX = "META-INF/";
+    private static final String META_INF_VERSIONS_PREFIX = "META-INF/versions/";
+
     // At least Jandex 3.0 is needed
     private static final int REQUIRED_INDEX_VERSION = 11;
 
@@ -83,15 +86,21 @@ public class IndexingUtil {
             }
         }
 
+        return indexClassFiles(tree, removed);
+    }
+
+    /**
+     * Indexes the class files of a tree, ignoring any existing Jandex index.
+     */
+    static Index indexClassFiles(OpenPathTree tree, Set<String> removed) throws IOException {
         List<Path> classFilesToIndex = new ArrayList<>();
         tree.walk(new PathVisitor() {
             @Override
             public void visitPath(PathVisit visit) {
-                Path fileName = visit.getPath().getFileName();
-                if (fileName == null
-                        || !fileName.toString().endsWith(".class")
+                String relativePath = visit.getRelativePath("/");
+                if (!isClassFile(relativePath)
                         || Files.isDirectory(visit.getPath())
-                        || removed != null && removed.contains(visit.getRelativePath("/"))) {
+                        || removed != null && removed.contains(relativePath)) {
                     return;
                 }
                 classFilesToIndex.add(visit.getPath());
@@ -106,10 +115,26 @@ public class IndexingUtil {
             try (InputStream inputStream = Files.newInputStream(classFile)) {
                 indexer.index(inputStream);
             } catch (IOException e) {
-                throw new UncheckedIOException(e);
+                throw new UncheckedIOException("Failed to index " + classFile, e);
             }
         }
         return indexer.complete();
+    }
+
+    /**
+     * Whether a resource is a class file that should be indexed.
+     * <p>
+     * Resources located in {@code META-INF} are not class files, whatever their name is: a service descriptor is named
+     * after the service interface and that name may end with {@code .class} (typically when the class names are obfuscated).
+     * The only exception is {@code META-INF/versions}, which contains the versioned classes of multi-release jars.
+     *
+     * @param relativePath the path of the resource relative to the root of the archive, using {@code /} as a separator
+     */
+    public static boolean isClassFile(String relativePath) {
+        if (!relativePath.endsWith(".class")) {
+            return false;
+        }
+        return !relativePath.startsWith(META_INF_PREFIX) || relativePath.startsWith(META_INF_VERSIONS_PREFIX);
     }
 
     public static Index indexJar(Path path) throws IOException {
@@ -156,7 +181,7 @@ public class IndexingUtil {
             if (removed != null && removed.contains(entry.getRealName())) {
                 continue;
             }
-            if (entry.getName().endsWith(".class")) {
+            if (isClassFile(entry.getName())) {
                 entriesToIndex.add(entry);
             }
         }
